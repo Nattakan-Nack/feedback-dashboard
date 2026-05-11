@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>ลอตเตอรี่พลัส • Customer Feedback Dashboard v2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root { --bg:#0f172a; --card:#fff; --card-soft:#f8fafc; --text:#0f172a; --muted:#64748b; --border:#e2e8f0; --primary:#6366f1; --grad:linear-gradient(135deg,#6366f1 0%,#8b5cf6 50%,#ec4899 100%); }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { font-family:'IBM Plex Sans Thai','Inter',system-ui,sans-serif; background:#f1f5f9; color:var(--text); line-height:1.5; }
+  .header { background:var(--grad); color:#fff; padding:32px 32px 80px; position:relative; overflow:hidden; }
+  .header::before { content:""; position:absolute; inset:0; background-image:radial-gradient(circle at 20% 30%, rgba(255,255,255,.15) 0, transparent 50%),radial-gradient(circle at 80% 70%, rgba(255,255,255,.1) 0, transparent 50%); pointer-events:none; }
+  .header-inner { max-width:1280px; margin:0 auto; position:relative; z-index:1; }
+  .header h1 { font-size:28px; font-weight:700; margin-bottom:6px; letter-spacing:-.5px; }
+  .header p { opacity:.9; font-size:15px; }
+  .badge { display:inline-block; background:rgba(255,255,255,.2); padding:4px 12px; border-radius:999px; font-size:12px; font-weight:500; margin-bottom:12px; backdrop-filter:blur(10px); }
+  main { max-width:1280px; margin:-56px auto 48px; padding:0 32px; position:relative; z-index:2; }
+  .kpi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:32px; }
+  .kpi-card { background:var(--card); border-radius:14px; padding:20px; box-shadow:0 1px 3px rgba(0,0,0,.05); }
+  .kpi-label { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; font-weight:600; margin-bottom:8px; }
+  .kpi-value { font-size:32px; font-weight:700; letter-spacing:-1px; line-height:1; }
+  .kpi-sub { font-size:13px; color:var(--muted); margin-top:8px; }
+  .kpi-pill { display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; font-weight:600; margin-top:6px; }
+  .kpi-pill.pos { background:#dcfce7; color:#166534; }
+  .kpi-pill.neg { background:#fee2e2; color:#991b1b; }
+  .kpi-pill.neu { background:#f1f5f9; color:#475569; }
+
+  .tabs { display:flex; gap:4px; background:#fff; padding:4px; border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.05); margin-bottom:24px; max-width:fit-content; }
+  .tab-btn { padding:10px 20px; border:0; background:transparent; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer; color:var(--muted); font-family:inherit; transition:all .15s; }
+  .tab-btn.active { background:var(--primary); color:#fff; }
+
+  .section { margin-bottom:32px; }
+  .section-head { display:flex; justify-content:space-between; align-items:end; margin-bottom:16px; }
+  .section-head h2 { font-size:18px; font-weight:700; letter-spacing:-.3px; }
+  .section-head p { font-size:13px; color:var(--muted); margin-top:2px; }
+  .chart-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .chart-card { background:var(--card); border-radius:14px; padding:20px; box-shadow:0 1px 3px rgba(0,0,0,.05); }
+  .chart-card h3 { font-size:15px; font-weight:600; margin-bottom:4px; }
+  .chart-card .subtitle { font-size:12px; color:var(--muted); margin-bottom:16px; }
+  .chart-wrap { position:relative; height:340px; }
+
+  .group-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:16px; }
+  .group-card { background:var(--card); border-radius:14px; padding:20px; box-shadow:0 1px 3px rgba(0,0,0,.05); border-top:4px solid var(--g-color,#6366f1); cursor:pointer; transition:transform .15s, box-shadow .15s; }
+  .group-card:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,0,0,.08); }
+  .group-card.active { box-shadow:0 0 0 2px var(--g-color,#6366f1), 0 8px 24px rgba(0,0,0,.08); }
+  .group-card .head { display:flex; justify-content:space-between; align-items:start; margin-bottom:8px; }
+  .group-card .title { display:flex; gap:10px; align-items:center; font-size:15px; font-weight:700; flex:1; min-width:0; }
+  .group-card .icon { width:32px; height:32px; flex-shrink:0; border-radius:8px; background:var(--g-color,#6366f1); color:#fff; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:700; }
+  .group-card .count { font-weight:700; font-size:14px; padding:2px 10px; border-radius:999px; background:color-mix(in srgb, var(--g-color,#6366f1) 12%,white); color:var(--g-color,#6366f1); }
+  .group-card .summary { font-size:13px; color:var(--muted); margin:8px 0 12px; line-height:1.6; }
+  .group-card .ideas-title { font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.5px; margin-bottom:6px; }
+  .group-card ul { list-style:none; padding:0; margin:0; font-size:13px; }
+  .group-card li { position:relative; padding:4px 0 4px 18px; line-height:1.5; color:#334155; }
+  .group-card li::before { content:"▸"; position:absolute; left:4px; top:4px; color:var(--g-color,#6366f1); font-weight:700; }
+  .group-card .meta { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px; }
+  .meta-pill { font-size:10px; padding:2px 8px; border-radius:999px; background:#f1f5f9; color:#475569; font-weight:600; text-transform:uppercase; letter-spacing:.5px; }
+  .meta-pill.priority { background:color-mix(in srgb, var(--g-color,#6366f1) 14%, white); color:var(--g-color,#6366f1); }
+
+  .heatmap-card { background:var(--card); border-radius:14px; padding:20px; box-shadow:0 1px 3px rgba(0,0,0,.05); overflow-x:auto; }
+  .heatmap { border-collapse:collapse; font-size:12px; min-width:100%; }
+  .heatmap th, .heatmap td { padding:6px 8px; text-align:center; border:1px solid #f1f5f9; }
+  .heatmap th { background:#f8fafc; font-weight:600; color:#475569; position:sticky; top:0; }
+  .heatmap th.row-h { text-align:left; min-width:180px; position:sticky; left:0; background:#fff; z-index:1; }
+  .heatmap td.row-h { text-align:left; font-weight:600; background:#f8fafc; position:sticky; left:0; z-index:1; }
+  .heatmap td { font-weight:600; }
+
+  .table-card { background:var(--card); border-radius:14px; padding:20px; box-shadow:0 1px 3px rgba(0,0,0,.05); }
+  .table-controls { display:flex; gap:12px; margin-bottom:16px; flex-wrap:wrap; align-items:center; }
+  .search-box { flex:1; min-width:240px; position:relative; }
+  .search-box input { width:100%; padding:10px 12px 10px 36px; border:1px solid var(--border); border-radius:8px; font-size:14px; background:var(--card-soft); font-family:inherit; }
+  .search-box input:focus { outline:none; border-color:var(--primary); background:#fff; }
+  .search-box::before { content:"🔍"; position:absolute; left:12px; top:50%; transform:translateY(-50%); font-size:14px; }
+  .filter-select { padding:10px 12px; border:1px solid var(--border); border-radius:8px; font-size:14px; background:var(--card-soft); font-family:inherit; min-width:170px; }
+  .clear-btn { padding:10px 16px; background:var(--primary); color:#fff; border:0; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer; font-family:inherit; }
+  .clear-btn:hover { opacity:.9; }
+  .table-wrap { overflow-x:auto; max-height:500px; overflow-y:auto; border:1px solid var(--border); border-radius:8px; }
+  table.tbl { width:100%; border-collapse:collapse; font-size:14px; }
+  thead.tbl-h th { position:sticky; top:0; background:var(--card-soft); padding:10px 12px; text-align:left; font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); border-bottom:1px solid var(--border); z-index:1; }
+  tbody.tbl-b td { padding:10px 12px; border-bottom:1px solid var(--border); vertical-align:top; }
+  tbody.tbl-b tr:hover { background:var(--card-soft); }
+  .group-tag { display:inline-block; font-size:11px; padding:3px 8px; border-radius:999px; font-weight:600; white-space:nowrap; }
+  .table-meta { font-size:13px; color:var(--muted); margin-bottom:8px; }
+
+  .insights-card { background:linear-gradient(135deg,#1e293b 0%,#0f172a 100%); border-radius:14px; padding:28px; color:#e2e8f0; box-shadow:0 1px 3px rgba(0,0,0,.05); }
+  .insights-card h3 { color:#fff; font-size:18px; margin-bottom:6px; }
+  .insights-card .subtitle { color:#94a3b8; font-size:13px; margin-bottom:20px; }
+  .priority-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .priority { background:rgba(255,255,255,.04); border-radius:10px; padding:16px; border-left:3px solid var(--p-color); }
+  .priority h4 { font-size:14px; color:#fff; margin-bottom:4px; }
+  .priority .impact { font-size:11px; color:var(--p-color); font-weight:700; text-transform:uppercase; letter-spacing:.5px; margin-bottom:8px; }
+  .priority p { font-size:13px; color:#cbd5e1; line-height:1.6; }
+
+  footer { max-width:1280px; margin:32px auto; padding:16px 32px; color:var(--muted); font-size:12px; text-align:center; }
+
+  @media (max-width:900px) { .kpi-grid,.chart-grid,.group-grid,.priority-grid { grid-template-columns:1fr; } .header { padding:24px 20px 64px; } main { padding:0 16px; margin-top:-48px; } .header h1 { font-size:22px; } }
+</style>
+</head>
+<body>
+<header class="header"><div class="header-inner">
+  <span class="badge">Marketing Insight Report · v2</span>
+  <h1>ลอตเตอรี่พลัส • Customer Feedback Dashboard</h1>
+  <p>สรุป Feedback ลูกค้า · จัดกลุ่มตาม Theme + Customer Segment (RFM) · พร้อม Action Plan</p>
+</div></header>
+<main>
+  <section class="kpi-grid" id="kpis"></section>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="theme">ตาม Theme Feedback</button>
+    <button class="tab-btn" data-tab="segment">ตาม Customer Segment</button>
+    <button class="tab-btn" data-tab="cross">Cross View</button>
+  </div>
+
+  <!-- THEME TAB -->
+  <div class="tab-pane" data-pane="theme">
+    <section class="section">
+      <div class="section-head"><div><h2>ภาพรวม Feedback ตาม Theme</h2><p>การกระจายของ feedback ตามหัวข้อและระดับความรู้สึก</p></div></div>
+      <div class="chart-grid">
+        <div class="chart-card"><h3>สัดส่วนตามกลุ่ม Feedback</h3><div class="subtitle">คลิกที่กลุ่มในกราฟเพื่อกรองตาราง</div><div class="chart-wrap"><canvas id="donutTheme"></canvas></div></div>
+        <div class="chart-card"><h3>Top Issues / Theme</h3><div class="subtitle">เรียงจากมาก→น้อย (ไม่นับ "ไม่มี/ช่องว่าง")</div><div class="chart-wrap"><canvas id="barTheme"></canvas></div></div>
+      </div>
+    </section>
+    <section class="section">
+      <div class="section-head"><div><h2>กลุ่ม Theme &amp; ไอเดียให้ทีมการตลาด</h2><p>คลิกการ์ดเพื่อกรองตารางด้านล่าง</p></div><button class="clear-btn" id="resetThemeBtn" style="display:none">ล้างตัวกรอง</button></div>
+      <div class="group-grid" id="themeGrid"></div>
+    </section>
+  </div>
+
+  <!-- SEGMENT TAB -->
+  <div class="tab-pane" data-pane="segment" style="display:none">
+    <section class="section">
+      <div class="section-head"><div><h2>ภาพรวม Customer Segment (RFM-style)</h2><p>กระจายลูกค้าตาม lifecycle stage</p></div></div>
+      <div class="chart-grid">
+        <div class="chart-card"><h3>สัดส่วนตาม Segment</h3><div class="subtitle">คลิก segment เพื่อกรอง</div><div class="chart-wrap"><canvas id="donutSeg"></canvas></div></div>
+        <div class="chart-card"><h3>Lifecycle Funnel</h3><div class="subtitle">เรียงตาม Customer Lifecycle</div><div class="chart-wrap"><canvas id="barSeg"></canvas></div></div>
+      </div>
+    </section>
+    <section class="section">
+      <div class="section-head"><div><h2>Action Playbook ต่อ Segment</h2><p>กลยุทธ์ marketing เฉพาะแต่ละกลุ่มลูกค้า</p></div><button class="clear-btn" id="resetSegBtn" style="display:none">ล้างตัวกรอง</button></div>
+      <div class="group-grid" id="segGrid"></div>
+    </section>
+  </div>
+
+  <!-- CROSS TAB -->
+  <div class="tab-pane" data-pane="cross" style="display:none">
+    <section class="section">
+      <div class="section-head"><div><h2>Theme × Segment Heatmap</h2><p>ดูว่ากลุ่มลูกค้าไหน บ่นเรื่องอะไร — ใช้ระบุจุดเร่งด่วนตาม segment</p></div></div>
+      <div class="heatmap-card"><div id="heatmap"></div></div>
+    </section>
+    <section class="section">
+      <div class="insights-card">
+        <h3>🚀 Top 3 Action Items (รวม)</h3>
+        <div class="subtitle">ลำดับจากเสียงลูกค้า + ความง่ายในการดำเนินงาน</div>
+        <div class="priority-grid">
+          <div class="priority" style="--p-color:#3b82f6"><div class="impact">High Impact · Quick Win</div><h4>1) แก้ UX หน้าจอเลือกเลข + Login</h4><p>14 voices ระบุปัญหา UX โดยตรง — Persistent Login + Search-as-you-type ภายใน 1 ไตรมาส</p></div>
+          <div class="priority" style="--p-color:#f59e0b"><div class="impact">High Impact · Strategic</div><h4>2) เปิดระบบ Point แลกลอตเตอรี่ฟรี</h4><p>17 voices อยากได้ Reward / Point — ดึง Repeat Purchase และยก Loyal/Promising ขึ้น Champion</p></div>
+          <div class="priority" style="--p-color:#ef4444"><div class="impact">Medium · Sensitive</div><h4>3) Win-back ลูกค้า At Risk + Hibernating</h4><p>16+3+7 voices อยู่ในกลุ่มเสี่ยง — ส่ง Personalized Offer ก่อนสูญเสียถาวร</p></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- TABLE -->
+  <section class="section">
+    <div class="section-head"><div><h2>Feedback ทั้งหมด</h2><p>ค้นหา/กรองได้ตาม Theme, Segment และ Sentiment · 177 รายการ</p></div></div>
+    <div class="table-card">
+      <div class="table-controls">
+        <div class="search-box"><input type="text" id="searchInput" placeholder="ค้นหาข้อความ feedback..."></div>
+        <select class="filter-select" id="themeFilter"></select>
+        <select class="filter-select" id="segFilter"></select>
+        <select class="filter-select" id="sentFilter">
+          <option value="">ทุก Sentiment</option>
+          <option value="positive">Positive</option>
+          <option value="negative">Issue</option>
+          <option value="neutral">Neutral</option>
+        </select>
+      </div>
+      <div class="table-meta" id="tableMeta"></div>
+      <div class="table-wrap">
+        <table class="tbl"><thead class="tbl-h"><tr>
+          <th style="width:60px">ID</th><th>Feedback</th><th style="width:230px">Theme</th><th style="width:160px">Segment</th><th style="width:100px">Sentiment</th>
+        </tr></thead><tbody class="tbl-b" id="tbody"></tbody></table>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>สร้างจาก Feedback update csv.csv · Total: 177 · Theme + RFM Customer Segment · For Marketing Team Internal Use</footer>
+
+<script>
+const DATA = [{"id":1,"text":"อย่ากได้เสื้อแขนยาวลอตรี่พลัส","group":"โปรโมชั่น & กิจกรรมสมาชิก / Promotions","sentiment":"negative","segment":"Champion"},{"id":2,"text":"ไม่มีค่ะ","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Champion"},{"id":3,"text":"เวลากดแล้ว หน้าจออย่าเลื่อน","group":"ฟีเจอร์ & UX แอป / App Features","sentiment":"negative","segment":"Champion"},{"id":4,"text":"ดีอยู่แล้ว ยังคิดไม่ออก","group":"พึงพอใจ / Satisfied","sentiment":"positive","segment":"Champion"},{"id":5,"text":"อยากให้โปรแกรมเวลาเราพิมพ์หาตัวเลขที่เราซื้อ ขึ้นตามที่เราพิมพ์ ไม่ต้องไล่หา เช่นเราซื้อเลขไหนไปกี่ใบ จะขึ้นมาให้เห็นเลย","group":"ฟีเจอร์ & UX แอป / App Features","sentiment":"negative","segment":"Champion"},{"id":6,"text":"แจกรางพิเศษ..คืนเปอร์เซ็นลูกค้า","group":"รางวัล & สิทธิประโยชน์ / Rewards","sentiment":"negative","segment":"Champion"},{"id":7,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Champion"},{"id":8,"text":"กดลบเลขสลากที่เลือกผิดออกได้ทันทีโดยกดซ้ำ , เวลาที่เหลือในการ เลือกและจ่ายเงืินอยู่ด้านล่างหน้าจอ​ถูกสิ่งอ่ืนๆบังมองไม่เห็นและทำให้หลายครั้งการเสียเวลาเลือกเบอร์ต้องถูกยกเลืก","group":"ฟีเจอร์ & UX แอป / App Features","sentiment":"negative","segment":"Champion"},{"id":9,"text":"ขายสลากไวขึ้น หลังหวยออก","group":"ฟีเจอร์ & UX แอป / App Features","sentiment":"negative","segment":"Champion"},{"id":10,"text":"ดีแล้ว","group":"พึงพอใจ / Satisfied","sentiment":"positive","segment":"Champion"},{"id":11,"text":"ปัจจุบันอยู่โอเค","group":"พึงพอใจ / Satisfied","sentiment":"positive","segment":"Champion"},{"id":12,"text":"หลังสลากออก เปิดขายเลย","group":"ฟีเจอร์ & UX แอป / App Features","sentiment":"negative","segment":"Champion"},{"id":13,"text":"ดีและสะดวกสุดแล้วครับ","group":"ฟีเจอร์ & UX แอป / App Features","sentiment":"negative","segment":"Loyal Customer"},{"id":14,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Loyal Customer"},{"id":15,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Loyal Customer"},{"id":16,"text":"ไม่มี ทำได้เยี่ยมอยู่แล้วครับ","group":"พึงพอใจ / Satisfied","sentiment":"positive","segment":"Loyal Customer"},{"id":17,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Loyal Customer"},{"id":18,"text":"ไม่นะ แต่อยากให้ผมถกูกบ้าง","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Loyal Customer"},{"id":19,"text":"ความสะดวกในการซื้อ  และรับรางวัล","group":"ฟีเจอร์ & UX แอป / App Features","sentiment":"negative","segment":"Loyal Customer"},{"id":20,"text":"ไม่มีค่ะ","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Loyal Customer"},{"id":21,"text":"ดีที่สุดแล้ว","group":"พึงพอใจ / Satisfied","sentiment":"positive","segment":"Loyal Customer"},{"id":22,"text":"ดีที่สุดแล้ว","group":"พึงพอใจ / Satisfied","sentiment":"positive","segment":"Loyal Customer"},{"id":23,"text":"แลกของสมนาคุณ","group":"รางวัล & สิทธิประโยชน์ / Rewards","sentiment":"negative","segment":"Loyal Customer"},{"id":24,"text":"ลุ้น2ตัว3ตัวบนด้วย","group":"รางวัล & สิทธิประโยชน์ / Rewards","sentiment":"negative","segment":"Loyal Customer"},{"id":25,"text":"ไม่มีค่ะ","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Loyal Customer"},{"id":26,"text":"ดีแล้ว","group":"พึงพอใจ / Satisfied","sentiment":"positive","segment":"Loyal Customer"},{"id":27,"text":"ดีอยู่แล้ว","group":"พึงพอใจ / Satisfied","sentiment":"positive","segment":"Loyal Customer"},{"id":28,"text":"นกพ้อย อยากให้แลกของได้มากกว่านี้ เช่นโทรสัพย์","group":"รางวัล & สิทธิประโยชน์ / Rewards","sentiment":"negative","segment":"Loyal Customer"},{"id":29,"text":"อยากให้กระจายรางวัลที่หนึ่งค่ะ","group":"รางวัล & สิทธิประโยชน์ / Rewards","sentiment":"negative","segment":"Loyal Customer"},{"id":30,"text":"มีส่วนลดจากยอดคำสั่งซื้อในแตละครั้ง","group":"ราคา & ค่าธรรมเนียม / Pricing","sentiment":"negative","segment":"Loyal Customer"},{"id":31,"text":"ไม่มีคะ","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Loyal Customer"},{"id":32,"text":"ดีที่สุดแล้วค่ะ","group":"พึงพอใจ / Satisfied","sentiment":"positive","segment":"Loyal Customer"},{"id":33,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Loyal Customer"},{"id":34,"text":"ไม่มีค่ะ","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Loyal Customer"},{"id":35,"text":"ยังไม่มีค่ะ","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Loyal Customer"},{"id":36,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Loyal Customer"},{"id":37,"text":"ไปขอเลขจากผีเยอะๆค่ะ","group":"อื่นๆ / Others","sentiment":"neutral","segment":"Potential Loyalist"},{"id":38,"text":"มีเลขหายากให้ซื้อตลอด","group":"โปรโมชั่น & กิจกรรมสมาชิก / Promotions","sentiment":"negative","segment":"Potential Loyalist"},{"id":39,"text":"ดีมากแล้ว","group":"พึงพอใจ / Satisfied","sentiment":"positive","segment":"Potential Loyalist"},{"id":40,"text":"วันท้ายๆ ช่วยกระจาย แบ่งๆ เลขชุดออก จากชุดใหญ่ๆ","group":"ความยืดหยุ่นการขายสลาก / Ticket Flexibility","sentiment":"negative","segment":"Potential Loyalist"},{"id":41,"text":"ให้รางวัลกับเราบ้าง","group":"รางวัล & สิทธิประโยชน์ / Rewards","sentiment":"negative","segment":"Potential Loyalist"},{"id":42,"text":"ไม่มีคะ","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Potential Loyalist"},{"id":43,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Potential Loyalist"},{"id":44,"text":"ดีแล้ว","group":"พึงพอใจ / Satisfied","sentiment":"positive","segment":"Potential Loyalist"},{"id":45,"text":"อยากให้ทำของแจกแบบสุ่มแจกจากการซื้อลอตเตอรี่ทุกงวดที่ไม่เกี่ยวกับทำกิจกรรม","group":"รางวัล & สิทธิประโยชน์ / Rewards","sentiment":"negative","segment":"Potential Loyalist"},{"id":46,"text":"อยากให้คุณน๊อตโทรมาหามากกว่าปรับปรุงค่ะ55555","group":"โปรโมชั่น & กิจกรรมสมาชิก / Promotions","sentiment":"negative","segment":"Potential Loyalist"},{"id":47,"text":"อยากให้ลดค่าตู้เชพเหลือ20บาท","group":"ราคา & ค่าธรรมเนียม / Pricing","sentiment":"negative","segment":"Potential Loyalist"},{"id":48,"text":"อยากให้เล่นเกม แจกลอตเตอรี่","group":"รางวัล & สิทธิประโยชน์ / Rewards","sentiment":"negative","segment":"Potential Loyalist"},{"id":49,"text":"'-","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"Potential Loyalist"},{"id":50,"text":"ขอให้บริษัทคุณน็อตเจริญๆๆอยู่คู่คนไทยตลอดไปคับ","group":"โปรโมชั่น & กิจกรรมสมาชิก / Promotions","sentiment":"negative","segment":"Potential Loyalist"},{"id":51,"text":"ไม่มีครับ","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Potential Loyalist"},{"id":52,"text":"ดีแล้ว แต่วันสุดท้ายแบ่งชุดเล็กบ้าง","group":"ความยืดหยุ่นการขายสลาก / Ticket Flexibility","sentiment":"negative","segment":"Potential Loyalist"},{"id":53,"text":"อยากให้มีการแจกรางวัลคืนกำไรให้ลูกค้าทุกปี","group":"รางวัล & สิทธิประโยชน์ / Rewards","sentiment":"negative","segment":"Potential Loyalist"},{"id":54,"text":"ล็อคอินค้างไว้ได้มั้ย จะได้ไม่ต้องล็อคอินบ่อย","group":"ฟีเจอร์ & UX แอป / App Features","sentiment":"negative","segment":"Potential Loyalist"},{"id":55,"text":"ดีทุกอย่างแล้วคะ","group":"พึงพอใจ / Satisfied","sentiment":"positive","segment":"Potential Loyalist"},{"id":56,"text":"ราคาตรงปก","group":"ราคา & ค่าธรรมเนียม / Pricing","sentiment":"negative","segment":"Potential Loyalist"},{"id":57,"text":"ไม่ใี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Potential Loyalist"},{"id":58,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Potential Loyalist"},{"id":59,"text":"ดี","group":"พึงพอใจ / Satisfied","sentiment":"positive","segment":"Potential Loyalist"},{"id":60,"text":"น่าจะมีรางวัลพิเศษที่ทางบริษัทตั้งขึ้นเอง","group":"รางวัล & สิทธิประโยชน์ / Rewards","sentiment":"negative","segment":"Potential Loyalist"},{"id":61,"text":"ลดส่วนต่างค่าฝากล๊อตเตอรี่ น้อยลง","group":"ราคา & ค่าธรรมเนียม / Pricing","sentiment":"negative","segment":"Potential Loyalist"},{"id":62,"text":"ยังไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Potential Loyalist"},{"id":63,"text":"ทำเว็บให้เข้าง่ายขึ้น","group":"ฟีเจอร์ & UX แอป / App Features","sentiment":"negative","segment":"Potential Loyalist"},{"id":64,"text":"'-","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"Potential Loyalist"},{"id":65,"text":"การสื่อสารที่สะท้อนผลจากสมาชิกที่เป็นผลดีในการสื่อสารเชิงรุกสำหรับสมาชิกทุกคน","group":"การสื่อสาร & แจ้งเตือน / Comms & Alerts","sentiment":"negative","segment":"New Customers"},{"id":66,"text":"ยังไม่มีค่ะ","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"New Customers"},{"id":67,"text":"ไม่มีงับ","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"New Customers"},{"id":68,"text":"เพิ่มตัวเลขลอตเตอรี่ให้เลือกมากๆ","group":"โปรโมชั่น & กิจกรรมสมาชิก / Promotions","sentiment":"negative","segment":"New Customers"},{"id":69,"text":"ไม่มีคับ","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"New Customers"},{"id":70,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"New Customers"},{"id":71,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"New Customers"},{"id":72,"text":"ดีทุกอย่างแล้วค่ะรอถูกรางวัลที่1ค่ะ","group":"เสียงเชียร์ & ความหวัง / Fan Voice","sentiment":"positive","segment":"New Customers"},{"id":73,"text":"ก็ดีอยู่แล้วคะ","group":"พึงพอใจ / Satisfied","sentiment":"positive","segment":"New Customers"},{"id":74,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"New Customers"},{"id":75,"text":"ดีมากแล้ว","group":"พึงพอใจ / Satisfied","sentiment":"positive","segment":"New Customers"},{"id":76,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"New Customers"},{"id":77,"text":"ในคุณน๊อตมาหาที่บ้าน","group":"โปรโมชั่น & กิจกรรมสมาชิก / Promotions","sentiment":"negative","segment":"New Customers"},{"id":78,"text":"ไม่มีค่ะดีอยู่แร้วค่ะ","group":"พึงพอใจ / Satisfied","sentiment":"positive","segment":"New Customers"},{"id":79,"text":"ให้เปิดดูง่ายๆ  ซื้อได้ง่ายกว่านี้สำหรับผู้สูงวัยด้วย","group":"ฟีเจอร์ & UX แอป / App Features","sentiment":"negative","segment":"New Customers"},{"id":80,"text":"ยังไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"New Customers"},{"id":81,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"New Customers"},{"id":82,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"New Customers"},{"id":83,"text":"ยังไม่มีตอนนี้","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"New Customers"},{"id":84,"text":"ระบบหลายขั้นตอน","group":"ฟีเจอร์ & UX แอป / App Features","sentiment":"negative","segment":"New Customers"},{"id":85,"text":"ราคาค่ะ","group":"ราคา & ค่าธรรมเนียม / Pricing","sentiment":"negative","segment":"New Customers"},{"id":86,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"New Customers"},{"id":87,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"First-Purchasing"},{"id":88,"text":"ดีแล้วค่ะ","group":"พึงพอใจ / Satisfied","sentiment":"positive","segment":"First-Purchasing"},{"id":89,"text":"เเบ่งเลขที่ต้องการ จากเเบบชุดเเบ่งออกเปนเลขเดี่ยวได้","group":"ความยืดหยุ่นการขายสลาก / Ticket Flexibility","sentiment":"negative","segment":"First-Purchasing"},{"id":90,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"First-Purchasing"},{"id":91,"text":"ระบบแนะนำเลขมงคลรายวัน","group":"ฟีเจอร์ & UX แอป / App Features","sentiment":"negative","segment":"First-Purchasing"},{"id":92,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"First-Purchasing"},{"id":93,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"First-Purchasing"},{"id":94,"text":"ไม่มีครับ","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"First-Purchasing"},{"id":95,"text":"เรื่อง เวลาเข้าผ่านไลน์ บ้างครั้งมีการค้าง","group":"ฟีเจอร์ & UX แอป / App Features","sentiment":"negative","segment":"First-Purchasing"},{"id":96,"text":"เอารางวัลใหญ่มาให้ผมที","group":"รางวัล & สิทธิประโยชน์ / Rewards","sentiment":"negative","segment":"First-Purchasing"},{"id":97,"text":"ไม่มีค่า","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"First-Purchasing"},{"id":98,"text":"","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"Low Frequency"},{"id":99,"text":"","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"Low Frequency"},{"id":100,"text":"","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"Low Frequency"},{"id":101,"text":"","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"Low Frequency"},{"id":102,"text":"","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"Low Frequency"},{"id":103,"text":"","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"Low Frequency"},{"id":104,"text":"","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"Low Frequency"},{"id":105,"text":"","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"Low Frequency"},{"id":106,"text":"","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"Low Frequency"},{"id":107,"text":"","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"Low Frequency"},{"id":108,"text":"","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"Low Frequency"},{"id":109,"text":"","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"Low Frequency"},{"id":110,"text":"","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"Low Frequency"},{"id":111,"text":"","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"Low Frequency"},{"id":112,"text":"","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"Low Frequency"},{"id":113,"text":"","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"Low Frequency"},{"id":114,"text":"","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"Low Frequency"},{"id":115,"text":"","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"Low Frequency"},{"id":116,"text":"อยากถูกรางวัลที่1บ้างค่ะ","group":"เสียงเชียร์ & ความหวัง / Fan Voice","sentiment":"positive","segment":"Promising"},{"id":117,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Promising"},{"id":118,"text":"ไม่","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Promising"},{"id":119,"text":"ไม่มีค่ะ","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Promising"},{"id":120,"text":"ดีทุกอย่างแล้ว","group":"พึงพอใจ / Satisfied","sentiment":"positive","segment":"Promising"},{"id":121,"text":"ไม่มีค่ะลอตเตอรี่พักสุดยอดดูแล้วค่ะเรื่องโอนไวเรื่องรางวัลที่ 1 อยู่นี่หมดเลยค่ะเลขที่ชอบก็หาได้ที่นี่ค่ะ","group":"เสียงเชียร์ & ความหวัง / Fan Voice","sentiment":"positive","segment":"Promising"},{"id":122,"text":"ลอตเตอรี่พัดดีที่สุดแล้วสำหรับนักล่ารางวัลค่ะ","group":"พึงพอใจ / Satisfied","sentiment":"positive","segment":"Promising"},{"id":123,"text":"ควรแบ่งขายบ้างชุดใหญ่เงินไม่ถึงอดได้โชคเลย","group":"ความยืดหยุ่นการขายสลาก / Ticket Flexibility","sentiment":"negative","segment":"Promising"},{"id":124,"text":"หนูอยากถูกรางวัลเหมือนกับคนอื่นบ้างคะ","group":"เสียงเชียร์ & ความหวัง / Fan Voice","sentiment":"positive","segment":"Promising"},{"id":125,"text":"Very good","group":"พึงพอใจ / Satisfied","sentiment":"positive","segment":"Promising"},{"id":126,"text":"อยากให้แจกรางวัลใหญ่ให้กับสมาชิกทุกคน","group":"รางวัล & สิทธิประโยชน์ / Rewards","sentiment":"negative","segment":"Promising"},{"id":127,"text":"ยังไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Promising"},{"id":128,"text":"อยากให้กระจายรางวัลที่1","group":"รางวัล & สิทธิประโยชน์ / Rewards","sentiment":"negative","segment":"Promising"},{"id":129,"text":"ให้หวยเดี่ยวหวยชุดเท่าๆกัน","group":"ความยืดหยุ่นการขายสลาก / Ticket Flexibility","sentiment":"negative","segment":"Promising"},{"id":130,"text":"อยากให้ใช้พ้อยมาแลกลอตเตอรี่ได้","group":"รางวัล & สิทธิประโยชน์ / Rewards","sentiment":"negative","segment":"Promising"},{"id":131,"text":"'-","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"Promising"},{"id":132,"text":"'-","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"Promising"},{"id":133,"text":"อยากให้ใช้พ้อยมาแลกลอตเตอรี่ได้","group":"รางวัล & สิทธิประโยชน์ / Rewards","sentiment":"negative","segment":"Promising"},{"id":134,"text":"เวลาเลขเข้าช่วยแจ้งด้วย","group":"การสื่อสาร & แจ้งเตือน / Comms & Alerts","sentiment":"negative","segment":"Promising"},{"id":135,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Promising"},{"id":136,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Promising"},{"id":137,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Promising"},{"id":138,"text":"ดีอยู่แล้วครับ","group":"พึงพอใจ / Satisfied","sentiment":"positive","segment":"Promising"},{"id":139,"text":"ดีอยู่แล้วครับ","group":"พึงพอใจ / Satisfied","sentiment":"positive","segment":"Promising"},{"id":140,"text":"สมบูรณ์แบบครับชัดเจนแล้วสะดวกรวิดเร็วดีอยู่แล้วครับ","group":"ฟีเจอร์ & UX แอป / App Features","sentiment":"negative","segment":"Promising"},{"id":141,"text":"อยากให้มีเลขเยอะกว่านี้","group":"โปรโมชั่น & กิจกรรมสมาชิก / Promotions","sentiment":"negative","segment":"Promising"},{"id":142,"text":"ดีอยู่แล้วค่ะ","group":"พึงพอใจ / Satisfied","sentiment":"positive","segment":"Promising"},{"id":143,"text":"ตอนนี้ยังไม่มีครับ","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Promising"},{"id":144,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Promising"},{"id":145,"text":"โดยรวมถือว่าดีแล้ว","group":"พึงพอใจ / Satisfied","sentiment":"positive","segment":"Promising"},{"id":146,"text":"การแจ้งเตือนอัตโนมัติเมื่อใกล้งวดออก","group":"การสื่อสาร & แจ้งเตือน / Comms & Alerts","sentiment":"negative","segment":"Need Attention"},{"id":147,"text":"เห็นหลักฐานว่าระบบเชื่อถือได้ / มีคนถูกรางวัลจริง","group":"ความน่าเชื่อถือ / Trust","sentiment":"negative","segment":"Need Attention"},{"id":148,"text":"เห็นหลักฐานว่าระบบเชื่อถือได้ / มีคนถูกรางวัลจริง","group":"ความน่าเชื่อถือ / Trust","sentiment":"negative","segment":"Need Attention"},{"id":149,"text":"เห็นหลักฐานว่าระบบเชื่อถือได้ / มีคนถูกรางวัลจริง","group":"ความน่าเชื่อถือ / Trust","sentiment":"negative","segment":"Need Attention"},{"id":150,"text":"","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"About To Sleep"},{"id":151,"text":"","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"About To Sleep"},{"id":152,"text":"","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"About To Sleep"},{"id":153,"text":"","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"About To Sleep"},{"id":154,"text":"","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"About To Sleep"},{"id":155,"text":"","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"About To Sleep"},{"id":156,"text":"","group":"ไม่ตอบ / ข้อมูลว่าง","sentiment":"neutral","segment":"About To Sleep"},{"id":157,"text":"ค่าเก็บหรือรักษาล้อตเตอรี่แพงไป","group":"ราคา & ค่าธรรมเนียม / Pricing","sentiment":"negative","segment":"At Risk"},{"id":158,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"At Risk"},{"id":159,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"At Risk"},{"id":160,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"At Risk"},{"id":161,"text":"ให้ถูกบ้างจะได้มีทุนไปซื้อต่อ","group":"เสียงเชียร์ & ความหวัง / Fan Voice","sentiment":"positive","segment":"At Risk"},{"id":162,"text":"ราคา","group":"ราคา & ค่าธรรมเนียม / Pricing","sentiment":"negative","segment":"At Risk"},{"id":163,"text":"หากเจอเลขชุดสามารถลดซื้อย่อยได้และ ควรมีการป้อนยูสกับรหัสเข้าเว็บดีกว่าเข้าผ่านไลน์  เพราะบางทีไลน์เก่าใช้งานไม่ได้","group":"ความยืดหยุ่นการขายสลาก / Ticket Flexibility","sentiment":"negative","segment":"At Risk"},{"id":164,"text":"เมื่อไหร่จะเอาเหรียญมาลดราคาได้นอกจากแลกของ","group":"ราคา & ค่าธรรมเนียม / Pricing","sentiment":"negative","segment":"At Risk"},{"id":165,"text":"อยากให้ลดราคาค่าเช่าตู้เซฟลงหน่อยก็จะดีเลย","group":"ราคา & ค่าธรรมเนียม / Pricing","sentiment":"negative","segment":"At Risk"},{"id":166,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"At Risk"},{"id":167,"text":"ถูกกว่านี้ก็ดีน้า","group":"ราคา & ค่าธรรมเนียม / Pricing","sentiment":"negative","segment":"At Risk"},{"id":168,"text":"ไม่มีค่ะดีอยู่แล้วไม่ต้องปรับปรุงอะไรแล้วค่ะ","group":"พึงพอใจ / Satisfied","sentiment":"positive","segment":"At Risk"},{"id":169,"text":"อยากให้มีโปรโมชั่นดีๆบ้างคะ และกิจกรรมแจกรางวัลเพิ่มขึ้นคะ","group":"รางวัล & สิทธิประโยชน์ / Rewards","sentiment":"negative","segment":"At Risk"},{"id":170,"text":"ดีอยู่แล้วนะ มีปุ่มปรับดวง หรือ กงล้อหมุนจาก point. ที่ซื่อก็ดีนะ หากได้ ลอตเตอรี่ฟรีก็คุ้มกว่าไปซื้อที่อื่น","group":"รางวัล & สิทธิประโยชน์ / Rewards","sentiment":"negative","segment":"At Risk"},{"id":171,"text":"ไม่มี","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"At Risk"},{"id":172,"text":"อยากให้อยู่กับพวกผมไปนานๆนะครับ\nผมรักล็อตเตอรี่พลัส","group":"เสียงเชียร์ & ความหวัง / Fan Voice","sentiment":"positive","segment":"At Risk"},{"id":173,"text":"ทุกกอย่างดี","group":"พึงพอใจ / Satisfied","sentiment":"positive","segment":"Hibernating"},{"id":174,"text":"ไม่มีค่า แต่ขอถูกบ้างงงง","group":"เสียงเชียร์ & ความหวัง / Fan Voice","sentiment":"positive","segment":"Hibernating"},{"id":175,"text":"ลดราคาลงอีกเหลือ90บาท","group":"ราคา & ค่าธรรมเนียม / Pricing","sentiment":"negative","segment":"Hibernating"},{"id":176,"text":"ลดราคาพิเศษ","group":"ราคา & ค่าธรรมเนียม / Pricing","sentiment":"negative","segment":"Lost Customers"},{"id":177,"text":"ไม่มีค่ะ","group":"ไม่มีข้อเสนอแนะ / No Suggestion","sentiment":"neutral","segment":"Lost Customers"}];
+const THEMES = {"ฟีเจอร์ & UX แอป / App Features": {"icon": "⚙", "color": "#3b82f6", "summary": "พบปัญหา UX: หน้าจอเลื่อนเวลาเลือกเลข, ระบบช้า, login บ่อย, ผ่าน LINE ค้าง, สูงวัยใช้ยาก", "ideas": ["ทำ UX Audit ที่ \"หน้าจอเลือกเลข\" และ \"นับถอยหลังจ่ายเงิน\" ด่วน", "Search-as-you-type แทนการไล่หาเลข", "Senior-Friendly Mode (ตัวอักษรใหญ่, ลดขั้นตอน)", "Persistent Login + Web App ไม่ต้องผ่าน LINE", "เปิดขายสลากใหม่ทันทีหลังหวยออก"]}, "รางวัล & สิทธิประโยชน์ / Rewards": {"icon": "🎁", "color": "#f59e0b", "summary": "อยากได้ระบบ Point / แลกของ / รางวัลพิเศษ / กระจายรางวัลที่ 1", "ideas": ["เปิด \"พ้อยแลกลอตเตอรี่ฟรี\" — ลูกค้าหลายคนรีเควสต์ตรงๆ", "Gamification: กงล้อหมุนรับ Point, ปรับดวงรายวัน", "รางวัลพิเศษจากบริษัทเอง (นอกเหนือรางวัลรัฐบาล)", "Tier Reward: ยิ่งซื้อ ยิ่งแลกได้ (โทรศัพท์, สินค้าพรีเมียม)"]}, "ราคา & ค่าธรรมเนียม / Pricing": {"icon": "฿", "color": "#ef4444", "summary": "ลูกค้ารู้สึกว่าราคา/ค่าตู้เซฟ/ค่ารักษาสลาก ยังสูงเกินไป", "ideas": ["ทดลอง Promotion ราคา 90 บาท/ใบ ในบางช่วงเวลา", "ลดค่าตู้เซฟสำหรับสมาชิก Tier สูง", "สื่อสาร Value Stack ให้ชัด", "Bundle ลดราคาเมื่อซื้อชุดใหญ่ + ฝากตู้เซฟ"]}, "โปรโมชั่น & กิจกรรมสมาชิก / Promotions": {"icon": "🎯", "color": "#ec4899", "summary": "อยากได้กิจกรรมแจกเสื้อ, โปรโมชั่น, เพิ่มเลขให้เลือก, เล่นเกมแจกของ", "ideas": ["Monthly Giveaway: ของรางวัลแบรนด์ลอตเตอรี่พลัส", "Mini-Game in App → เพิ่ม DAU", "ขยาย Catalog เลข + แสดง \"เลขหายาก\" / \"เลขมาแรง\""]}, "ความยืดหยุ่นการขายสลาก / Ticket Flexibility": {"icon": "✂", "color": "#8b5cf6", "summary": "ขอแบ่งชุดเป็นใบเดี่ยว, แบ่งชุดเล็กในวันท้าย, ลดซื้อย่อยได้", "ideas": ["เปิดฟีเจอร์ \"Split Ticket\" แยกชุดใหญ่เป็นใบย่อย", "Dynamic Pricing/Discount ในวันท้าย", "Cross-sell: เลขใกล้เคียงเมื่อชุดที่ลูกค้าต้องการขายหมด"]}, "เสียงเชียร์ & ความหวัง / Fan Voice": {"icon": "❤", "color": "#f43f5e", "summary": "Fans ส่งกำลังใจ + ความหวังว่าจะถูกรางวัล", "ideas": ["Content Series \"ผู้ถูกรางวัลตัวจริง\"", "ส่ง Personalized message ขอบคุณลูกค้า", "Brand Storytelling แชร์เป้าหมายและพันธกิจ"]}, "ความน่าเชื่อถือ / Trust": {"icon": "🛡", "color": "#0ea5e9", "summary": "ต้องการเห็นหลักฐานว่ามีคนถูกรางวัลจริง / ระบบเชื่อถือได้", "ideas": ["Public Winners Wall (ปกปิดข้อมูลส่วนตัว)", "Video Testimonial ของผู้ถูกรางวัลจริง", "Trust Badges: รับรองทางกฎหมาย, ใบอนุญาต"]}, "การสื่อสาร & แจ้งเตือน / Comms & Alerts": {"icon": "🔔", "color": "#14b8a6", "summary": "ขอ Notification ใกล้งวดออก / แจ้งเตือนเลขเข้า / สื่อสารเชิงรุก", "ideas": ["Push Notification \"ใกล้ปิดงวด\" ก่อน X ชั่วโมง", "Auto-alert เมื่อ \"เลขที่ลูกค้าเคยซื้อ\" ออกรางวัล", "Personalized SMS/LINE ตามพฤติกรรม"]}, "พึงพอใจ / Satisfied": {"icon": "★", "color": "#22c55e", "summary": "ลูกค้าพอใจในบริการปัจจุบัน — เป็น Brand Advocate", "ideas": ["เปิดโปรแกรม Referral / แนะนำเพื่อน", "เก็บ Testimonial / รีวิวจริง มาทำคอนเทนต์", "Loyalty Tier พิเศษ เช่น VIP"]}, "ไม่มีข้อเสนอแนะ / No Suggestion": {"icon": "✓", "color": "#86efac", "summary": "ตอบ \"ไม่มี / ยังไม่มี\" — ส่วนใหญ่พอใจหรือยังไม่มีไอเดีย", "ideas": ["ตั้งคำถามแบบ Multiple Choice แทนคำถามปลายเปิด", "Follow-up Survey หลังใช้งานจริง (NPS/CSAT in-app)", "เสนอรางวัลเล็กๆ แลกกับ feedback คุณภาพ"]}, "อื่นๆ / Others": {"icon": "···", "color": "#94a3b8", "summary": "ความเห็นเฉพาะเจาะจง / Niche", "ideas": ["Cluster เป็นหัวข้อย่อย ส่งให้ทีมที่เกี่ยวข้อง", "ใช้เป็น Idea Pool สำหรับ Brainstorm"]}, "ไม่ตอบ / ข้อมูลว่าง": {"icon": "—", "color": "#cbd5e1", "summary": "ไม่มีข้อมูล (ตอบช่องว่างหรือ '-')", "ideas": ["เพิ่ม Quick-tap chips ให้กดง่าย", "Set ค่า min length เพื่อกัน input ขยะ"]}};
+const SEGMENTS = {"Champion": {"color": "#16a34a", "tier": "VIP", "priority": "Retain & Reward", "summary": "ลูกค้าซื้อบ่อย ซื้อเยอะ ซื้อล่าสุด — มูลค่าสูงสุด", "ideas": ["Exclusive VIP Tier: ของขวัญเฉพาะ, สิทธิ์เข้าก่อน", "Beta-tester ฟีเจอร์ใหม่ก่อนใคร", "Referral Program: รางวัลเมื่อแนะนำเพื่อน", "Personalized thank-you จากผู้บริหาร"]}, "Loyal Customer": {"color": "#22c55e", "tier": "Loyal", "priority": "Upsell", "summary": "ลูกค้าประจำ ซื้อสม่ำเสมอ — ฐานหลักของรายได้", "ideas": ["Loyalty Point program ที่ใช้ได้จริง", "Bundle/Pack ส่วนลดเมื่อซื้อชุดใหญ่", "Exclusive content/เลขแนะนำสำหรับสมาชิก", "ขยับขึ้น Champion ด้วย milestone reward"]}, "Potential Loyalist": {"color": "#84cc16", "tier": "Growing", "priority": "Engage", "summary": "เริ่มซื้อสม่ำเสมอ มีแนวโน้มเป็นลูกค้าประจำ", "ideas": ["Welcome series + Onboarding tips", "แนะนำฟีเจอร์ที่ Champion ใช้ (Cross-sell)", "ส่งโปรโมชั่นเพิ่ม Frequency", "Community / Group Chat สำหรับสมาชิก"]}, "Promising": {"color": "#f59e0b", "tier": "Growing", "priority": "Activate", "summary": "แสดงสัญญาณดี แต่ยังต้องผลักดันให้ซื้อสม่ำเสมอ", "ideas": ["Early-bird discount สำหรับงวดถัดไป", "Tutorial วิดีโอสั้นๆ ลดอุปสรรคใช้งาน", "Email/LINE reminder ก่อนปิดงวด", "ของแถมใบที่ 2 เมื่อซื้อภายใน X วัน"]}, "New Customers": {"color": "#0ea5e9", "tier": "New", "priority": "Onboard", "summary": "เพิ่งเข้ามาใหม่ ยังไม่รู้จักระบบเต็มที่", "ideas": ["Welcome Bonus / Free Coin ใบแรก", "Walkthrough ฟีเจอร์ใน-app", "Segmentation รายละเอียด: ทำไมเลือกเรา?", "First-week Push: \"ลองซื้อใบที่สองภายใน 7 วัน\""]}, "First-Purchasing": {"color": "#06b6d4", "tier": "New", "priority": "Convert to Repeat", "summary": "ซื้อครั้งแรกแล้ว — โอกาสทองในการสร้างนิสัย", "ideas": ["Cashback/Coupon ใบที่ 2 เพื่อสร้าง repeat", "ขอบคุณ + คำแนะนำตามเลขที่ซื้อ", "Reminder ก่อนงวดถัดไป", "Sample Reward (Point) ให้ลูกค้าเห็นคุณค่า"]}, "Need Attention": {"color": "#facc15", "tier": "At-Risk", "priority": "Re-engage", "summary": "ความถี่ลดลง — ต้องดึงกลับก่อนหายไป", "ideas": ["Personalized win-back: \"คิดถึงคุณ\"", "Discount เฉพาะกลุ่ม", "ถามตรงๆ ว่าอะไรที่ทำให้ห่างหาย (Survey สั้น)", "Free ลอตเตอรี่ 1 ใบ ทดลองดึงกลับ"]}, "About To Sleep": {"color": "#fb923c", "tier": "At-Risk", "priority": "Wake Up", "summary": "ใกล้หลับ — ไม่ active มาสักพัก", "ideas": ["Reactivation Campaign + ส่วนลดมากขึ้น", "Highlight ฟีเจอร์ใหม่ที่อาจไม่เคยเห็น", "Limited-time offer: \"ลดสำหรับคุณเท่านั้น 7 วัน\"", "Email + LINE multi-channel push"]}, "At Risk": {"color": "#f97316", "tier": "At-Risk", "priority": "Recover", "summary": "ไม่ active มานานพอสมควร — เสี่ยงสูญเสีย", "ideas": ["High-value win-back: เครดิต/ของแถมใหญ่", "Phone/LINE call จากทีมขาย", "สำรวจสาเหตุที่หายไป (Survey + Reward)", "แสดง Public Winners Wall เพื่อเรียกความเชื่อมั่น"]}, "Low Frequency": {"color": "#a855f7", "tier": "Sporadic", "priority": "Increase Frequency", "summary": "ซื้อน้อยครั้ง อาจซื้อเฉพาะงวดสำคัญ", "ideas": ["Reminder ก่อนงวดสำคัญ (เลขท้ายเดือน, วันสำคัญ)", "Bundle 2 งวดในราคาพิเศษ", "Auto-buy / Subscription งวดละใบ", "Content เลขมงคลเฉพาะวันเกิด/ดวง"]}, "Hibernating": {"color": "#ef4444", "tier": "At-Risk", "priority": "Last-Effort Win-Back", "summary": "จำศีลมานาน — โอกาสกลับน้อย แต่ยังคุ้มลอง", "ideas": ["Big Win-back Offer (ลด 30-50%, เครดิตฟรี)", "Email \"เราเปลี่ยนไปเยอะแล้ว\" + What's New", "กรณีไม่ตอบสนอง: ส่ง Final survey", "ลด cost ในการ marketing ตามอายุที่ inactive"]}, "Lost Customers": {"color": "#dc2626", "tier": "Lost", "priority": "Cost-aware Re-engagement", "summary": "หายไปแล้ว — งบใช้สูง ROI ต่ำ", "ideas": ["Final win-back ครั้งเดียว (Big Discount)", "Exit Survey เก็บ insight สำหรับปรับปรุง", "หยุดส่ง marketing ปกติ ประหยัดงบ", "ใช้ insight เพื่อป้องกันลูกค้าใหม่ไม่ให้กลายเป็นกลุ่มนี้"]}};
+const SEG_ORDER = ["Champion", "Loyal Customer", "Potential Loyalist", "Promising", "New Customers", "First-Purchasing", "Low Frequency", "Need Attention", "About To Sleep", "At Risk", "Hibernating", "Lost Customers"];
+const total = DATA.length;
+const tCounts = {}; const sCounts = {}; const sentCounts = {positive:0,negative:0,neutral:0};
+DATA.forEach(r => { tCounts[r.group]=(tCounts[r.group]||0)+1; sCounts[r.segment]=(sCounts[r.segment]||0)+1; sentCounts[r.sentiment]++; });
+
+// KPIs
+const empty = tCounts["ไม่ตอบ / ข้อมูลว่าง"]||0;
+const active = total - empty;
+const positive = sentCounts.positive;
+const champion = sCounts["Champion"]||0;
+const atRisk = (sCounts["At Risk"]||0)+(sCounts["About To Sleep"]||0)+(sCounts["Hibernating"]||0)+(sCounts["Need Attention"]||0);
+
+const kpis = [
+  { label:"Total Customers", value: total, sub:"177 ลูกค้า ส่ง feedback" },
+  { label:"Active Feedback", value: active, sub:`${Math.round(active/total*100)}% ของทั้งหมด`, pillCls:"neu", pill:`${empty} ช่องว่าง` },
+  { label:"Champions + Loyal", value: champion + (sCounts["Loyal Customer"]||0), sub:"VIP / Brand Advocate", pillCls:"pos", pill:`${Math.round((champion+(sCounts["Loyal Customer"]||0))/total*100)}%` },
+  { label:"At-Risk Group", value: atRisk, sub:"At Risk + Sleeping + Hibernating + Need Attn.", pillCls:"neg", pill:"ต้องดึงกลับ" }
+];
+document.getElementById("kpis").innerHTML = kpis.map(k => `
+  <div class="kpi-card">
+    <div class="kpi-label">${k.label}</div>
+    <div class="kpi-value">${k.value}</div>
+    <div class="kpi-sub">${k.sub}</div>
+    ${k.pill?`<span class="kpi-pill ${k.pillCls}">${k.pill}</span>`:""}
+  </div>`).join("");
+
+// Tabs
+document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b===btn));
+  document.querySelectorAll(".tab-pane").forEach(p => p.style.display = p.dataset.pane === btn.dataset.tab ? "" : "none");
+}));
+
+// THEME donut
+const themeSorted = Object.entries(tCounts).sort((a,b)=>b[1]-a[1]);
+new Chart(document.getElementById("donutTheme"), {
+  type:"doughnut",
+  data:{ labels: themeSorted.map(g=>g[0].split(" / ")[0]), datasets:[{ data: themeSorted.map(g=>g[1]), backgroundColor: themeSorted.map(g=>(THEMES[g[0]]||{}).color||"#94a3b8"), borderWidth:2, borderColor:"#fff" }] },
+  options:{ responsive:true, maintainAspectRatio:false, cutout:"60%",
+    plugins:{ legend:{position:"right", labels:{font:{family:"IBM Plex Sans Thai"}, boxWidth:12, padding:8}},
+              tooltip:{callbacks:{label:c=>`${c.label}: ${c.parsed} (${Math.round(c.parsed/total*100)}%)`}} },
+    onClick:(e,els)=>{ if(els.length){ const g = themeSorted[els[0].index][0]; document.getElementById("themeFilter").value=g; document.getElementById("resetThemeBtn").style.display="inline-block"; markCard("themeGrid",g); renderTable(); } }
+  }
+});
+
+// THEME bar (issues only)
+const issues = themeSorted.filter(([g])=> g!=="ไม่ตอบ / ข้อมูลว่าง" && g!=="ไม่มีข้อเสนอแนะ / No Suggestion" && g!=="พึงพอใจ / Satisfied");
+new Chart(document.getElementById("barTheme"),{
+  type:"bar", data:{ labels: issues.map(g=>g[0].split(" / ")[0]), datasets:[{ data: issues.map(g=>g[1]), backgroundColor: issues.map(g=>(THEMES[g[0]]||{}).color||"#94a3b8"), borderRadius:6 }] },
+  options:{ indexAxis:"y", responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>`${c.parsed.x} รายการ`}} },
+    scales:{ x:{beginAtZero:true, grid:{color:"#f1f5f9"}, ticks:{color:"#64748b"}}, y:{grid:{display:false}, ticks:{color:"#0f172a", font:{family:"IBM Plex Sans Thai", weight:500}}} }
+  }
+});
+
+// SEGMENT donut
+const segSorted = Object.entries(sCounts).sort((a,b)=>b[1]-a[1]);
+new Chart(document.getElementById("donutSeg"),{
+  type:"doughnut",
+  data:{ labels: segSorted.map(s=>s[0]), datasets:[{ data: segSorted.map(s=>s[1]), backgroundColor: segSorted.map(s=>(SEGMENTS[s[0]]||{}).color||"#94a3b8"), borderWidth:2, borderColor:"#fff" }] },
+  options:{ responsive:true, maintainAspectRatio:false, cutout:"60%",
+    plugins:{ legend:{position:"right", labels:{font:{family:"IBM Plex Sans Thai"}, boxWidth:12, padding:6}},
+              tooltip:{callbacks:{label:c=>`${c.label}: ${c.parsed} (${Math.round(c.parsed/total*100)}%)`}} },
+    onClick:(e,els)=>{ if(els.length){ const s = segSorted[els[0].index][0]; document.getElementById("segFilter").value=s; document.getElementById("resetSegBtn").style.display="inline-block"; markCard("segGrid",s); renderTable(); } }
+  }
+});
+
+// SEGMENT bar (lifecycle order)
+const segOrdered = SEG_ORDER.filter(s=>sCounts[s]);
+new Chart(document.getElementById("barSeg"),{
+  type:"bar", data:{ labels: segOrdered, datasets:[{ data: segOrdered.map(s=>sCounts[s]), backgroundColor: segOrdered.map(s=>(SEGMENTS[s]||{}).color||"#94a3b8"), borderRadius:6 }] },
+  options:{ indexAxis:"y", responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>`${c.parsed.x} ลูกค้า`}} },
+    scales:{ x:{beginAtZero:true, grid:{color:"#f1f5f9"}, ticks:{color:"#64748b"}}, y:{grid:{display:false}, ticks:{color:"#0f172a", font:{family:"IBM Plex Sans Thai", weight:500}}} }
+  }
+});
+
+// THEME cards
+function buildCards(target, items, dict, filterSelectId, resetBtnId){
+  const grid = document.getElementById(target);
+  grid.innerHTML = items.map(([key,cnt]) => {
+    const m = dict[key] || {color:"#94a3b8", icon:"·", summary:"", ideas:[], tier:"", priority:""};
+    const ideasHtml = (m.ideas||[]).map(i=>`<li>${i}</li>`).join("");
+    const tierBadge = m.tier ? `<span class="meta-pill">${m.tier}</span>` : "";
+    const priBadge = m.priority ? `<span class="meta-pill priority">${m.priority}</span>` : "";
+    const display = key.split(" / ")[0];
+    return `<div class="group-card" data-key="${key}" style="--g-color:${m.color}">
+      <div class="head">
+        <div class="title"><span class="icon" style="background:${m.color}">${m.icon||"·"}</span><span>${display}</span></div>
+        <span class="count">${cnt}</span>
+      </div>
+      ${(m.tier||m.priority) ? `<div class="meta">${tierBadge}${priBadge}</div>` : ""}
+      <p class="summary">${m.summary||""}</p>
+      <div class="ideas-title">Action Ideas</div>
+      <ul>${ideasHtml}</ul>
+    </div>`;
+  }).join("");
+  grid.querySelectorAll(".group-card").forEach(card => card.addEventListener("click", () => {
+    const k = card.dataset.key;
+    const sel = document.getElementById(filterSelectId);
+    if (sel.value === k) { sel.value=""; document.getElementById(resetBtnId).style.display="none"; markCard(target,""); }
+    else { sel.value=k; document.getElementById(resetBtnId).style.display="inline-block"; markCard(target,k); }
+    renderTable();
+  }));
+}
+function markCard(target, key){ document.getElementById(target).querySelectorAll(".group-card").forEach(c => c.classList.toggle("active", c.dataset.key===key)); }
+
+const themeOrdered = Object.keys(THEMES).filter(k=>tCounts[k]).sort((a,b)=>(tCounts[b]||0)-(tCounts[a]||0));
+buildCards("themeGrid", themeOrdered.map(k=>[k,tCounts[k]]), THEMES, "themeFilter","resetThemeBtn");
+buildCards("segGrid", segOrdered.map(k=>[k,sCounts[k]]), SEGMENTS, "segFilter","resetSegBtn");
+
+// HEATMAP: theme × segment
+const themeKeys = themeOrdered;
+const heatRows = [["<th class='row-h'>Theme \\ Segment</th>", ...segOrdered.map(s=>`<th>${s}<br><small style="color:#94a3b8;font-weight:400">${sCounts[s]}</small></th>`), `<th>Total</th>`].join("")];
+const grid = {};
+DATA.forEach(r => { grid[r.group] = grid[r.group]||{}; grid[r.group][r.segment]=(grid[r.group][r.segment]||0)+1; });
+function heatColor(v, max){ if(!v) return "#fafafa"; const t=v/max; const r=Math.round(255-(255-99)*t), g=Math.round(255-(255-102)*t), b=Math.round(255-(255-241)*t); return `rgb(${r},${g},${b})`; }
+let maxV = 1; themeKeys.forEach(t=>{ segOrdered.forEach(s=>{ if((grid[t]||{})[s]) maxV=Math.max(maxV,grid[t][s]); })});
+const bodyRows = themeKeys.map(t => {
+  const cells = segOrdered.map(s => { const v=(grid[t]||{})[s]||0; const bg=heatColor(v,maxV); const fc = v>maxV*0.6 ? "#fff" : "#0f172a"; return `<td style="background:${bg};color:${fc}">${v||""}</td>`; }).join("");
+  return `<tr><td class="row-h">${t.split(" / ")[0]}<br><small style="color:#94a3b8;font-weight:400">${tCounts[t]}</small></td>${cells}<td style="background:#f8fafc">${tCounts[t]}</td></tr>`;
+});
+document.getElementById("heatmap").innerHTML = `<table class="heatmap"><thead><tr>${heatRows[0]}</tr></thead><tbody>${bodyRows.join("")}</tbody></table>`;
+
+// FILTERS
+const themeFilter = document.getElementById("themeFilter");
+themeFilter.innerHTML = '<option value="">ทุก Theme</option>' + themeOrdered.map(g=>`<option value="${g}">${g.split(" / ")[0]} (${tCounts[g]})</option>`).join("");
+const segFilter = document.getElementById("segFilter");
+segFilter.innerHTML = '<option value="">ทุก Segment</option>' + segOrdered.map(s=>`<option value="${s}">${s} (${sCounts[s]})</option>`).join("");
+
+function sentLbl(s){ if(s==="positive") return '<span class="kpi-pill pos">Positive</span>'; if(s==="negative") return '<span class="kpi-pill neg">Issue</span>'; return '<span class="kpi-pill neu">Neutral</span>'; }
+function esc(s){ return (s||"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function renderTable(){
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+  const t = themeFilter.value; const s = segFilter.value; const se = document.getElementById("sentFilter").value;
+  const f = DATA.filter(r => { if(t&&r.group!==t) return false; if(s&&r.segment!==s) return false; if(se&&r.sentiment!==se) return false; if(q&&!(r.text||"").toLowerCase().includes(q)) return false; return true; });
+  document.getElementById("tableMeta").textContent = `แสดง ${f.length} รายการ`;
+  document.getElementById("tbody").innerHTML = f.map(r => {
+    const tc = (THEMES[r.group]||{}).color||"#94a3b8";
+    const sc = (SEGMENTS[r.segment]||{}).color||"#94a3b8";
+    const txt = r.text==="" ? '<em style="color:#94a3b8">(ไม่ตอบ)</em>' : esc(r.text).replace(/\n/g,"<br>");
+    return `<tr>
+      <td>${r.id}</td><td>${txt}</td>
+      <td><span class="group-tag" style="background:color-mix(in srgb,${tc} 14%,white);color:${tc}">${esc(r.group)}</span></td>
+      <td><span class="group-tag" style="background:color-mix(in srgb,${sc} 14%,white);color:${sc}">${esc(r.segment)}</span></td>
+      <td>${sentLbl(r.sentiment)}</td>
+    </tr>`;
+  }).join("");
+}
+["searchInput","themeFilter","segFilter","sentFilter"].forEach(id => document.getElementById(id).addEventListener("input", renderTable));
+["themeFilter","segFilter","sentFilter"].forEach(id => document.getElementById(id).addEventListener("change", renderTable));
+document.getElementById("resetThemeBtn").addEventListener("click", () => { themeFilter.value=""; markCard("themeGrid",""); document.getElementById("resetThemeBtn").style.display="none"; renderTable(); });
+document.getElementById("resetSegBtn").addEventListener("click", () => { segFilter.value=""; markCard("segGrid",""); document.getElementById("resetSegBtn").style.display="none"; renderTable(); });
+renderTable();
+</script>
+</body></html>
